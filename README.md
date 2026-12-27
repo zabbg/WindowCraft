@@ -1,3 +1,52 @@
+## About this fork – Windows 10/11 compatibility
+
+This is the unofficial compatibility fork maintained at **zabbg/WindowCraft**. The original WindowCraft project and its credits remain below. The default `main` branch tracks the upstream source (with this fork-specific README introduction); use the compatibility branch or release linked here for the modifications.
+
+- **[Download the compatibility build (pre-release)](https://github.com/zabbg/WindowCraft/releases)** – extract the attached ZIP, not the automatically generated source archive.
+- [Compatibility source branch](https://github.com/zabbg/WindowCraft/tree/win10-compat-2.2.6-manual-updates) and [tested commit](https://github.com/zabbg/WindowCraft/tree/d3b96ed909700cdeb3a06c926434ef9d857847ad).
+- [Fork-specific ISO Studio guide](https://github.com/zabbg/WindowCraft/blob/win10-compat-2.2.6-manual-updates/docs/guide/iso.md).
+- [Original upstream project](https://github.com/nordandev/WindowCraft) and [official documentation](https://windowcraft.dev/docs/) (upstream releases and documentation do not contain the fork-specific changes).
+
+### Compatibility release details
+
+Based on WindowCraft 2.2.6 by [Nordan](https://github.com/nordandev/WindowCraft). This fork extends the original project for Windows 10 hosts while retaining intended Windows 11 compatibility. The downloadable build is portable x64 (no installer); ARM64 is not provided or tested by this fork.
+
+#### Changes
+
+- Windows 10 DISM AppX compatibility: prefer the modern DISM exports and fall back to legacy exports when required; this addresses the missing DismGetProvisionedAppxPackages error on Windows 10.
+- Settings → General → Text and interface size: 80–200%, in 5% steps. The setting is saved between sessions; Ctrl+0 resets to 100%, Ctrl+- and Ctrl++ change zoom. Known issue: text and controls may temporarily be misaligned immediately after a zoom change; switching modules refreshes the layout.
+- ISO Studio → Setup → Disable automatic Windows updates: optional, not enabled by either preset. Applies NoAutoUpdate=1 inside the target Windows image, keeps update services and packages intact, and keeps the policy after SetupComplete. Manual Windows Update remains available if no other selected group disables servicing.
+- For clean source images the new option also stages local machine Group Policy (Registry.pol and gpt.ini), intended to show Configure Automatic Updates → Disabled in gpedit.msc. Existing nonempty local GPO files are preserved; the report warns if only the registry setting was written. Do not select Turn off Windows Update together with this option. Core and other servicing-breaking groups may still prevent updates/repair. The setting does not control Windows Setup Dynamic Update.
+- The original ISO Studio Disable only behavior and the Windows 10 compatibility fix are retained.
+
+#### Verification
+
+- [GitHub Actions build and tests](https://github.com/zabbg/WindowCraft/actions/runs/52135765547): Windows x64 build, DISM export fallback, persisted zoom limits and steps, ISO catalog, local policy file and setup script tests passed.
+- A modified Windows 11 ISO was created successfully on a Windows 10 host and opened without errors (reported by the fork user).
+- End-to-end installation of this specific ISO, post-install policy behavior, all DPI configurations, and Windows 11 host compatibility have not yet been independently verified. This is a pre-release, not a fully validated stable build.
+- The archive includes the portable EXE, SHA256SUMS.txt, build information and license notices.
+
+#### Usage
+
+Extract the ZIP and run the portable executable. Use administrator privileges when the selected operation requires them. For the new policy, start from Lite or Custom, select Disable automatic Windows updates, leave Turn off Windows Update and servicing-breaking groups unchecked, and build the ISO. After installing, verify Windows Update and the policy in gpedit.msc (Windows 11 Pro or higher). Install security updates regularly by hand.
+
+Source: [tested commit](https://github.com/zabbg/WindowCraft/tree/d3b96ed909700cdeb3a06c926434ef9d857847ad). Previous releases remain available. Upstream is the original WindowCraft project; this release is not affiliated with or supported by its maintainer.
+
+#### Verify the download
+
+After extracting, run PowerShell in the extracted folder:
+
+```powershell
+Get-FileHash .\WindowCraft-2.2.6-x64-Win10-test-portable.exe -Algorithm SHA256
+Get-Content .\SHA256SUMS.txt
+````
+
+Compare the two SHA-256 values. The portable app may still check upstream for updates; use this fork's Releases page for compatibility builds. See the included LICENSE and notice files. Report fork-specific issues at this repository rather than assuming upstream supports the modifications.
+
+---
+
+## Original WindowCraft project (upstream README)
+
 <p align="center">
   <img src="crates/windowcraft-app/assets/logo-256.png" alt="WindowCraft logo" width="128">
 </p>
