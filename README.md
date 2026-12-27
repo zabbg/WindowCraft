@@ -23,7 +23,8 @@ Based on WindowCraft 2.2.6 by [Nordan](https://github.com/nordandev/WindowCraft)
 
 - [GitHub Actions build and tests](https://github.com/zabbg/WindowCraft/actions/runs/52135765547): Windows x64 build, DISM export fallback, persisted zoom limits and steps, ISO catalog, local policy file and setup script tests passed.
 - A modified Windows 11 ISO was created successfully on a Windows 10 host and opened without errors (reported by the fork user).
-- End-to-end installation of this specific ISO, post-install policy behavior, all DPI configurations, and Windows 11 host compatibility have not yet been independently verified. This is a pre-release, not a fully validated stable build.
+- **Real-world Windows 11 installation test (28 December 2026):** the fork user confirmed that the modified ISO installs successfully, `Configure Automatic Updates` is set to `Disabled` in `gpedit.msc` after installation, and manual Windows Update checks work.
+- These results apply to the user's tested configuration. Other Windows editions, Windows 11 as the host for ISO creation, and all DPI configurations remain unverified. This is still a pre-release.
 - The archive includes the portable EXE, SHA256SUMS.txt, build information and license notices.
 
 #### Usage
