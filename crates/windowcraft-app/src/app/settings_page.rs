@@ -37,6 +37,11 @@ impl App {
                 if self.settings.ui_scale_percent != percent {
                     self.settings.ui_scale_percent = percent;
                     self.save_settings();
+                    // Recompute the layout with the synchronized viewport and request a redraw.
+                    // Do not navigate away or reset the current page just to refresh it.
+                    return iced_runtime::task::effect(iced_runtime::Action::Window(
+                        iced_runtime::window::Action::RelayoutAll,
+                    ));
                 }
             }
             SettingsMessage::UiScaleStep(step) => {

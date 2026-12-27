@@ -3636,6 +3636,7 @@ version = "2.2.6"
 dependencies = [
  "clap",
  "iced",
+ "iced_runtime",
  "iced_wgpu",
  "image",
  "serde_json",

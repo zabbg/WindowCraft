@@ -24,6 +24,8 @@ windowcraft-iso.workspace = true
 windowcraft-physics.workspace = true
 clap.workspace = true
 iced.workspace = true
+# Explicit layout invalidation after changing the interface scale.
+iced_runtime = "0.14"
 tokio.workspace = true
 serde_json.workspace = true
 windows.workspace = true
