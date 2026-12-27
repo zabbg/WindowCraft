@@ -1,0 +1,41 @@
+name: Record Windows 11 interface scaling test
+
+on:
+  push:
+    branches:
+      - publish-win10-2.2.6-manual-updates-test1
+    paths:
+      - '.github/workflows/record-windows11-scaling.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  update-release-notes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: zabbg/WindowCraft
+      TAG: win10-2.2.6-manual-updates-test1
+    steps:
+      - name: Record scaling test results without modifying release files
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api repos/$GH_REPO/git/ref/tags/$TAG --jq .object.sha | grep -Fx d3b96ed909700cdeb3a06c926434ef9d857847ad
+          gh release view "$TAG" --json body --jq .body > current.md
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("current.md")
+          body = path.read_text(encoding="utf-8")
+          edits = [["Known issue: text and controls may temporarily be misaligned immediately after a zoom change; switching modules refreshes the layout.","Known issue observed on Windows 10: text and controls may temporarily be misaligned immediately after a zoom change; switching modules refreshes the layout. On the user's Windows 11 installation, resizing updates the interface immediately without this visual glitch."],["- These results apply to the user's tested configuration.","- **Windows 11 portable app test:** the user confirmed that WindowCraft runs on Windows 11 and that changing the text/interface scale does not reproduce the transient layout issue observed on Windows 10.\n- These results apply to the user's tested configuration."]]
+          for old, new in edits:
+              if new in body:
+                  continue
+              if body.count(old) != 1:
+                  raise SystemExit("Expected release paragraph not found; no changes made.")
+              body = body.replace(old, new, 1)
+          Path("notes.md").write_text(body, encoding="utf-8")
+          PY
+          gh release edit "$TAG" --notes-file notes.md
