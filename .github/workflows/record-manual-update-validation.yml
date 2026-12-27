@@ -1,0 +1,42 @@
+name: Record Windows 11 manual update validation
+
+on:
+  push:
+    branches:
+      - publish-win10-2.2.6-manual-updates-test1
+    paths:
+      - '.github/workflows/record-manual-update-validation.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  update-release-notes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: zabbg/WindowCraft
+      TAG: win10-2.2.6-manual-updates-test1
+    steps:
+      - name: Record verified test results without changing release assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api repos/$GH_REPO/git/ref/tags/$TAG --jq .object.sha | grep -Fx d3b96ed909700cdeb3a06c926434ef9d857847ad
+          gh release view "$TAG" --json body --jq .body > current.md
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("current.md")
+          old = "- End-to-end installation of this specific ISO, post-install policy behavior, all DPI configurations, and Windows 11 host compatibility have not yet been independently verified. This is a pre-release, not a fully validated stable build."
+          new = "- **Real-world Windows 11 installation test (28 December 2026):** the fork user confirmed that the modified ISO installs successfully, `Configure Automatic Updates` is set to `Disabled` in `gpedit.msc` after installation, and manual Windows Update checks work.\n- These results apply to the user's tested configuration. Other Windows editions, Windows 11 as the host for ISO creation, and all DPI configurations remain unverified. This is still a pre-release."
+          body = path.read_text(encoding="utf-8")
+          if new in body:
+              pass
+          elif body.count(old) == 1:
+              body = body.replace(old, new, 1)
+          else:
+              raise SystemExit("Expected release verification paragraph not found; no changes made.")
+          Path("notes.md").write_text(body, encoding="utf-8")
+          PY
+          gh release edit "$TAG" --notes-file notes.md
