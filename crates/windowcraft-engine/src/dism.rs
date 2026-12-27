@@ -468,8 +468,13 @@ impl DismSession {
     /// Lists provisioned AppX packages in the image.
     pub fn provisioned_appx(&self) -> Result<Vec<ProvisionedAppx>> {
         type Get = unsafe extern "system" fn(Session, *mut *mut DismAppxPackage, *mut u32) -> HRESULT;
-        // SAFETY: The signature matches DismGetProvisionedAppxPackages in DismApi.h.
-        let get = unsafe { self.api.library.symbol::<Get>(c"DismGetProvisionedAppxPackages")? };
+        // Windows 10 can expose only the underscore-prefixed AppX entry point.
+        // SAFETY: Both DISM export names use the same signature.
+        let get = unsafe {
+            self.api.library.symbol_with_fallback::<Get>(
+                c"DismGetProvisionedAppxPackages", c"_DismGetProvisionedAppxPackages",
+            )?
+        };
         let mut packages: *mut DismAppxPackage = core::ptr::null_mut();
         let mut count = 0u32;
         // SAFETY: Both out pointers are valid.
@@ -497,8 +502,13 @@ impl DismSession {
     /// Removes a provisioned AppX package by its full package name.
     pub fn remove_provisioned_appx(&self, package_name: &str) -> Result<()> {
         type Remove = unsafe extern "system" fn(Session, PCWSTR) -> HRESULT;
-        // SAFETY: The signature matches DismRemoveProvisionedAppxPackage in DismApi.h.
-        let remove = unsafe { self.api.library.symbol::<Remove>(c"DismRemoveProvisionedAppxPackage")? };
+        // Windows 10 can expose only the underscore-prefixed AppX entry point.
+        // SAFETY: Both DISM export names use the same signature.
+        let remove = unsafe {
+            self.api.library.symbol_with_fallback::<Remove>(
+                c"DismRemoveProvisionedAppxPackage", c"_DismRemoveProvisionedAppxPackage",
+            )?
+        };
         let wide_name = wide(package_name);
         // SAFETY: `wide_name` is null-terminated and outlives the call.
         let status = unsafe { remove(self.session, pcwstr(&wide_name)) };

@@ -111,6 +111,23 @@ fn gpu_renderer() -> bool {
     GPU_RENDERER.get().copied().unwrap_or(false)
 }
 
+/// Recovery shortcut is delivered even when a text field or dialog captures a key.
+fn scale_shortcut(event: iced::Event, _status: iced::event::Status, _window: window::Id) -> Option<app::Message> {
+    use iced::keyboard::{Event, Key};
+    let iced::Event::Keyboard(Event::KeyPressed { key, modifiers, repeat: false, .. }) = event else { return None };
+    if !modifiers.control() || modifiers.alt() {
+        return None;
+    }
+    let step = settings::UI_SCALE_STEP as i16;
+    let message = match key.as_ref() {
+        Key::Character("0") => app::SettingsMessage::UiScale(settings::UI_SCALE_DEFAULT),
+        Key::Character("-") => app::SettingsMessage::UiScaleStep(-step),
+        Key::Character("+" | "=") => app::SettingsMessage::UiScaleStep(step),
+        _ => return None,
+    };
+    Some(app::Message::Settings(message))
+}
+
 fn run_gui(cli: cli::Cli) -> ExitCode {
     // First, so a second launch never waits on the database lock.
     let Some(_instance) = platform::claim_single_instance() else {
@@ -181,7 +198,12 @@ fn run_gui(cli: cli::Cli) -> ExitCode {
         views::view,
     )
     .title("WindowCraft")
-    .subscription(App::subscription)
+    .subscription(|app: &App| iced::Subscription::batch([
+        app.subscription(),
+        iced::event::listen_with(scale_shortcut),
+    ]))
+    // iced combines this factor with the monitor's own DPI and relayouts on update.
+    .scale_factor(|app: &App| app.settings.ui_scale_factor())
     .theme(|app: &App| if app.palette().dark { iced::Theme::Dark } else { iced::Theme::Light })
     .style(move |app: &App, _theme| {
         let palette = app.palette();

@@ -7,6 +7,8 @@ use super::*;
 pub enum SettingsMessage {
     Language(Language),
     Appearance(Appearance),
+    UiScale(u16),
+    UiScaleStep(i16),
     Interval(CheckInterval),
     AfterUpdates(bool),
     /// The outcome and whether the task was made to exist.
@@ -30,6 +32,18 @@ impl App {
     pub(super) fn update_settings(&mut self, message: SettingsMessage) -> Task<Message> {
         match message {
             SettingsMessage::Appearance(appearance) => self.set_appearance(appearance),
+            SettingsMessage::UiScale(percent) => {
+                let percent = settings::normalize_ui_scale(u64::from(percent));
+                if self.settings.ui_scale_percent != percent {
+                    self.settings.ui_scale_percent = percent;
+                    self.save_settings();
+                }
+            }
+            SettingsMessage::UiScaleStep(step) => {
+                let percent = i32::from(self.settings.ui_scale_percent) + i32::from(step);
+                let percent = percent.clamp(i32::from(settings::UI_SCALE_MIN), i32::from(settings::UI_SCALE_MAX)) as u16;
+                return self.update_settings(SettingsMessage::UiScale(percent));
+            }
             SettingsMessage::Interval(interval) => {
                 self.settings.interval = interval;
                 return self.save_schedule();

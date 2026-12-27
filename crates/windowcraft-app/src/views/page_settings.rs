@@ -3,6 +3,40 @@
 
 use super::*;
 use iced::widget::{column, row};
+use crate::settings::{UI_SCALE_DEFAULT, UI_SCALE_MAX, UI_SCALE_MIN, UI_SCALE_STEP};
+
+/// Keep the added setting available in all eight upstream interface languages.
+fn scale_labels(lang: Language) -> (&'static str, &'static str) {
+    match lang {
+        Language::En => ("Text and interface size", "80–200%, in 5% steps. Reset with Ctrl+0."),
+        Language::Pl => ("Rozmiar tekstu i interfejsu", "80–200%, co 5%. Reset: Ctrl+0."),
+        Language::De => ("Text- und Oberflächengröße", "80–200% in 5%-Schritten. Zurücksetzen: Strg+0."),
+        Language::Fr => ("Taille du texte et de l’interface", "80–200%, par pas de 5%. Réinitialiser : Ctrl+0."),
+        Language::Es => ("Tamaño del texto y de la interfaz", "80–200%, en pasos del 5%. Restablecer: Ctrl+0."),
+        Language::It => ("Dimensione del testo e dell’interfaccia", "80–200%, a passi del 5%. Ripristino: Ctrl+0."),
+        Language::PtBr => ("Tamanho do texto e da interface", "80–200%, em passos de 5%. Redefinir: Ctrl+0."),
+        Language::Uk => ("Розмір тексту та інтерфейсу", "80–200% із кроком 5%. Скидання: Ctrl+0."),
+    }
+}
+
+fn scale_row(app: &App, p: Palette) -> El<'_> {
+    let percent = app.settings.ui_scale_percent;
+    let (label, detail) = scale_labels(app.language);
+    let controls = row![
+        button(p, "−", None, Tone::Secondary, (percent > UI_SCALE_MIN).then_some(
+            Message::Settings(SettingsMessage::UiScaleStep(-(UI_SCALE_STEP as i16))))),
+        container(body(format!("{percent}%"), p.ink)).width(60).center_x(60),
+        button(p, "+", None, Tone::Secondary, (percent < UI_SCALE_MAX).then_some(
+            Message::Settings(SettingsMessage::UiScaleStep(UI_SCALE_STEP as i16)))),
+        button(p, "100%", None, Tone::Secondary, (percent != UI_SCALE_DEFAULT).then_some(
+            Message::Settings(SettingsMessage::UiScale(UI_SCALE_DEFAULT)))),
+    ].spacing(6).align_y(Alignment::Center);
+    // Keep controls on a separate line so the label can wrap at high zoom.
+    container(column![body(label, p.ink), caption(detail, p.ink_tertiary), controls].spacing(6))
+        .width(Length::Fill)
+        .padding([10.0, ROW_INSET])
+        .into()
+}
 
 pub(super) fn interval_label(lang: Language, interval: CheckInterval) -> String {
     let msg = match interval {
@@ -23,6 +57,7 @@ pub(super) fn settings_page(app: &App, p: Palette) -> El<'_> {
         themes = themes.push(chip(p, t(lang, msg).to_owned(), app.appearance == appearance, Message::Settings(SettingsMessage::Appearance(appearance))));
     }
     let general = vec![
+        scale_row(app, p),
         setting_row(
             p,
             t(lang, Msg::SettingsLanguage),

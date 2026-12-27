@@ -1,0 +1,83 @@
+name: Build WindowCraft Win10 portable
+
+on:
+  push:
+    branches:
+      - win10-compat-2.2.6
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2025
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Checkout compatibility branch
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Install original pinned Rust toolchain
+        run: |
+          $toolchain = Get-Content rust-toolchain.toml -Raw
+          if ($toolchain -notmatch '(?m)^channel\s*=\s*"([^"]+)"') { throw 'No pinned Rust toolchain.' }
+          $version = $Matches[1]
+          rustup toolchain install $version --profile minimal
+          if ($LASTEXITCODE -ne 0) { throw 'Rust toolchain installation failed.' }
+          rustup target add x86_64-pc-windows-msvc --toolchain $version
+          if ($LASTEXITCODE -ne 0) { throw 'Windows x64 target installation failed.' }
+          "WINDOWCRAFT_RUST=$version" >> $env:GITHUB_ENV
+
+      - name: Build Windows x64 portable EXE
+        run: |
+          cargo "+$env:WINDOWCRAFT_RUST" build --release --locked --target x86_64-pc-windows-msvc -p windowcraft-app --bin windowcraft
+          if ($LASTEXITCODE -ne 0) { throw 'Cargo build failed.' }
+
+      - name: Test DLL export fallback
+        run: |
+          cargo "+$env:WINDOWCRAFT_RUST" test --release --locked --target x86_64-pc-windows-msvc -p windowcraft-engine --lib dynlib::tests::resolves_preferred_or_legacy_export_and_reports_if_both_are_missing -- --exact
+          if ($LASTEXITCODE -ne 0) { throw 'DLL export fallback test failed.' }
+
+      - name: Test saved interface scale, limits, and 5% steps
+        run: |
+          cargo "+$env:WINDOWCRAFT_RUST" test --release --locked --target x86_64-pc-windows-msvc -p windowcraft-app --lib settings::tests::ui_scale_defaults_clamps_steps_and_round_trips -- --exact
+          if ($LASTEXITCODE -ne 0) { throw 'Interface scale test failed.' }
+
+      - name: Prepare download
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $manifest = Get-Content Cargo.toml -Raw
+          if ($manifest -notmatch '(?m)^version = "(\d+\.\d+\.\d+)"') { throw 'No workspace version.' }
+          $version = $Matches[1]
+          $source = 'target/x86_64-pc-windows-msvc/release/windowcraft.exe'
+          $name = "WindowCraft-$version-x64-Win10-test-portable.exe"
+          if (!(Test-Path -LiteralPath $source -PathType Leaf)) { throw 'Compiled EXE missing.' }
+          New-Item -ItemType Directory -Path out | Out-Null
+          Copy-Item -LiteralPath $source -Destination "out/$name"
+          $hash = (Get-FileHash -LiteralPath "out/$name" -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  $name" | Set-Content -Path out/SHA256SUMS.txt -Encoding ascii
+          Copy-Item -LiteralPath 'LICENSE' -Destination out/
+          Copy-Item -LiteralPath 'NOTICE.md' -Destination out/
+          Copy-Item -LiteralPath 'THIRD-PARTY-NOTICES.md' -Destination out/
+          @(
+            "WindowCraft $version - experimental Windows 10 AppX compatibility build"
+            "Upstream: https://github.com/nordandev/WindowCraft"
+            "Source: https://github.com/$env:GITHUB_REPOSITORY/tree/$env:GITHUB_SHA"
+            "Commit: $env:GITHUB_SHA"
+            'This portable build is unofficial and has not been validated on every Windows 10 version.'
+            'The test covers DLL export resolution and zoom settings, not the entire ISO creation process or visual DPI behavior on Windows 10.'
+            'Settings > General: Text and interface size (80-200%, 5% steps). Ctrl+0 resets. Ctrl+- and Ctrl++ change zoom.'
+            'Other DISM servicing errors may still occur; do not ignore such errors.'
+          ) | Set-Content -Path out/BUILD-INFO.txt -Encoding utf8
+
+      - name: Upload portable build
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: WindowCraft-Win10-portable
+          path: out/
+          if-no-files-found: error
+          retention-days: 7

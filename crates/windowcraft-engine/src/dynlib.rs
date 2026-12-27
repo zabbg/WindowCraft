@@ -44,6 +44,23 @@ impl DynLib {
         // for the signature.
         Ok(unsafe { core::mem::transmute_copy(&address) })
     }
+
+    /// Resolves the preferred export, falling back to an older export name.
+    ///
+    /// # Safety
+    /// Both exports must have the same function signature, matching `T`.
+    pub unsafe fn symbol_with_fallback<T: Copy>(&self, preferred: &CStr, legacy: &CStr) -> Result<T> {
+        // SAFETY: The caller guarantees that both names have the same ABI.
+        match unsafe { self.symbol::<T>(preferred) } {
+            Ok(function) => Ok(function),
+            // SAFETY: The caller guarantees that the legacy export also matches T.
+            Err(_) => unsafe { self.symbol::<T>(legacy) }.map_err(|_| {
+                EngineError::Unsupported(format!(
+                    "{} is missing both {preferred:?} and {legacy:?}", self.name
+                ))
+            }),
+        }
+    }
 }
 
 impl Drop for DynLib {
@@ -71,6 +88,28 @@ mod tests {
         assert!(unsafe { tick() } > 0);
         // SAFETY: The export does not exist, so the pointer is never produced.
         assert!(unsafe { kernel.symbol::<GetTickCount>(c"NoSuchExport") }.is_err());
+    }
+
+    #[test]
+    fn resolves_preferred_or_legacy_export_and_reports_if_both_are_missing() {
+        type Tick = unsafe extern "system" fn() -> u32;
+        let kernel = DynLib::load("kernel32.dll").unwrap();
+        // SAFETY: GetTickCount matches Tick; the invented names do not exist.
+        let preferred = unsafe {
+            kernel.symbol_with_fallback::<Tick>(c"GetTickCount", c"WindowCraftMissingLegacy")
+        };
+        assert!(preferred.is_ok());
+        // SAFETY: GetTickCount matches Tick; the preferred name does not exist.
+        let fallback = unsafe {
+            kernel.symbol_with_fallback::<Tick>(c"WindowCraftMissingPreferred", c"GetTickCount")
+        };
+        assert!(fallback.is_ok());
+        // SAFETY: Neither invented export exists, so no pointer is produced.
+        let missing = unsafe {
+            kernel.symbol_with_fallback::<Tick>(c"WindowCraftMissingPreferred", c"WindowCraftMissingLegacy")
+        };
+        assert!(matches!(missing, Err(EngineError::Unsupported(message))
+            if message.contains("WindowCraftMissingPreferred") && message.contains("WindowCraftMissingLegacy")));
     }
 
     #[test]

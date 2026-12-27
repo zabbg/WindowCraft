@@ -12,6 +12,17 @@ use windowcraft_config::Onboarding;
 
 const SECONDS_PER_DAY: u64 = 86_400;
 
+pub const UI_SCALE_MIN: u16 = 80;
+pub const UI_SCALE_MAX: u16 = 200;
+pub const UI_SCALE_STEP: u16 = 5;
+pub const UI_SCALE_DEFAULT: u16 = 100;
+
+/// Clamp saved values and snap them to the nearest supported 5% step.
+pub fn normalize_ui_scale(value: u64) -> u16 {
+    let clamped = value.clamp(u64::from(UI_SCALE_MIN), u64::from(UI_SCALE_MAX)) as u16;
+    ((clamped + UI_SCALE_STEP / 2) / UI_SCALE_STEP) * UI_SCALE_STEP
+}
+
 /// How often the scheduled task compares applied tweaks with the system.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum CheckInterval {
@@ -46,6 +57,8 @@ impl CheckInterval {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Settings {
     pub appearance: Appearance,
+    /// User zoom as a percentage, multiplied by the monitor's native DPI by iced.
+    pub ui_scale_percent: u16,
     pub interval: CheckInterval,
     pub after_updates: bool,
     /// Unix time of the last finished check, 0 before the first.
@@ -104,6 +117,7 @@ impl Default for Settings {
     fn default() -> Self {
         Self {
             appearance: Appearance::System,
+            ui_scale_percent: UI_SCALE_DEFAULT,
             interval: CheckInterval::Off,
             after_updates: false,
             last_check: 0,
@@ -163,6 +177,11 @@ impl Settings {
         elapsed || updated
     }
 
+    /// Application zoom only, not the physical monitor scale.
+    pub fn ui_scale_factor(&self) -> f32 {
+        f32::from(normalize_ui_scale(u64::from(self.ui_scale_percent))) / 100.0
+    }
+
     pub fn parse(content: &str) -> Self {
         let Ok(value) = windowcraft_config::parse_json(content) else { return Self::default() };
         Self::from_value(&value)
@@ -173,6 +192,7 @@ impl Settings {
         let state = &value["drift_check_state"];
         Self {
             appearance: appearance_from(value["appearance"].as_str().unwrap_or_default()),
+            ui_scale_percent: normalize_ui_scale(value["ui_scale_percent"].as_u64().unwrap_or(u64::from(UI_SCALE_DEFAULT))),
             interval: CheckInterval::from_days(check["interval_days"].as_u64().unwrap_or(0)),
             after_updates: check["after_updates"].as_bool().unwrap_or(false),
             last_check: state["last_run"].as_u64().unwrap_or(0),
@@ -190,6 +210,7 @@ impl Settings {
     /// Writes these values into `value`, leaving other keys alone.
     fn merge_into(&self, value: &mut Value) {
         value["appearance"] = json!(appearance_tag(self.appearance));
+        value["ui_scale_percent"] = json!(normalize_ui_scale(u64::from(self.ui_scale_percent)));
         value["drift_check"] = json!({ "interval_days": self.interval.days(), "after_updates": self.after_updates });
         value["drift_check_state"] = json!({ "last_run": self.last_check, "build": self.last_build, "dismissed": self.drift_dismissed });
         value["onboarding"] = self.onboarding.to_value();
@@ -318,9 +339,39 @@ mod tests {
     }
 
     #[test]
+    fn ui_scale_defaults_clamps_steps_and_round_trips() {
+        assert_eq!(Settings::default().ui_scale_percent, 100);
+        assert_eq!(Settings::parse(r#"{"appearance":"dark"}"#).ui_scale_percent, 100);
+        for (input, expected) in [(0, 80), (80, 80), (82, 80), (83, 85), (117, 115), (118, 120), (200, 200), (999, 200)] {
+            assert_eq!(normalize_ui_scale(input), expected);
+        }
+        assert_eq!(Settings::parse(r#"{"ui_scale_percent":-1}"#).ui_scale_percent, 100);
+        assert_eq!(Settings::parse(r#"{"ui_scale_percent":"bad"}"#).ui_scale_percent, 100);
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("settings.json");
+        use_test_file(Some(file.clone()));
+        std::fs::write(&file, r#"{"language":"en","future":{"keep":true}}"#).unwrap();
+        let mut settings = load();
+        for percent in (UI_SCALE_MIN..=UI_SCALE_MAX).step_by(usize::from(UI_SCALE_STEP)) {
+            settings.ui_scale_percent = percent;
+            save(&settings).unwrap();
+            assert_eq!(load().ui_scale_percent, percent);
+            assert!((load().ui_scale_factor() - f32::from(percent) / 100.0).abs() < f32::EPSILON);
+        }
+        settings.ui_scale_percent = UI_SCALE_DEFAULT;
+        save(&settings).unwrap();
+        assert_eq!(load().ui_scale_factor(), 1.0);
+        let value: Value = serde_json::from_str(&std::fs::read_to_string(&file).unwrap()).unwrap();
+        assert_eq!(value["future"]["keep"], true);
+        assert_eq!(value["language"], "en");
+        use_test_file(None);
+    }
+
+    #[test]
     fn a_save_keeps_the_language_and_unknown_keys() {
         let settings = Settings {
             appearance: Appearance::Dark,
+            ui_scale_percent: 125,
             interval: CheckInterval::Weekly,
             after_updates: true,
             last_check: 1_700_000_000,
