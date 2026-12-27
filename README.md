@@ -14,7 +14,7 @@ Based on WindowCraft 2.2.6 by [Nordan](https://github.com/nordandev/WindowCraft)
 #### Changes
 
 - Windows 10 DISM AppX compatibility: prefer the modern DISM exports and fall back to legacy exports when required; this addresses the missing DismGetProvisionedAppxPackages error on Windows 10.
-- Settings → General → Text and interface size: 80–200%, in 5% steps. The setting is saved between sessions; Ctrl+0 resets to 100%, Ctrl+- and Ctrl++ change zoom. Known issue: text and controls may temporarily be misaligned immediately after a zoom change; switching modules refreshes the layout.
+- Settings → General → Text and interface size: 80–200%, in 5% steps. The setting is saved between sessions; Ctrl+0 resets to 100%, Ctrl+- and Ctrl++ change zoom. Known issue observed on Windows 10: text and controls may temporarily be misaligned immediately after a zoom change; switching modules refreshes the layout. On the user's Windows 11 installation, resizing updates the interface immediately without this visual glitch.
 - ISO Studio → Setup → Disable automatic Windows updates: optional, not enabled by either preset. Applies NoAutoUpdate=1 inside the target Windows image, keeps update services and packages intact, and keeps the policy after SetupComplete. Manual Windows Update remains available if no other selected group disables servicing.
 - For clean source images the new option also stages local machine Group Policy (Registry.pol and gpt.ini), intended to show Configure Automatic Updates → Disabled in gpedit.msc. Existing nonempty local GPO files are preserved; the report warns if only the registry setting was written. Do not select Turn off Windows Update together with this option. Core and other servicing-breaking groups may still prevent updates/repair. The setting does not control Windows Setup Dynamic Update.
 - The original ISO Studio Disable only behavior and the Windows 10 compatibility fix are retained.
@@ -24,6 +24,7 @@ Based on WindowCraft 2.2.6 by [Nordan](https://github.com/nordandev/WindowCraft)
 - [GitHub Actions build and tests](https://github.com/zabbg/WindowCraft/actions/runs/52135765547): Windows x64 build, DISM export fallback, persisted zoom limits and steps, ISO catalog, local policy file and setup script tests passed.
 - A modified Windows 11 ISO was created successfully on a Windows 10 host and opened without errors (reported by the fork user).
 - **Real-world Windows 11 installation test (28 December 2026):** the fork user confirmed that the modified ISO installs successfully, `Configure Automatic Updates` is set to `Disabled` in `gpedit.msc` after installation, and manual Windows Update checks work.
+- **Windows 11 portable app test:** the user confirmed that WindowCraft runs on Windows 11 and that changing the text/interface scale does not reproduce the transient layout issue observed on Windows 10.
 - These results apply to the user's tested configuration. Other Windows editions, Windows 11 as the host for ISO creation, and all DPI configurations remain unverified. This is still a pre-release.
 - The archive includes the portable EXE, SHA256SUMS.txt, build information and license notices.
 
