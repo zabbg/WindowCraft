@@ -223,6 +223,10 @@
   "remove-extra-media": {
    "name": "Tapety, dźwięki i Pomoc",
    "description": "Kasuje tapety, obrazy ekranu blokady, dźwięki systemowe i pliki Pomocy."
+  },
+  "manual-windows-updates": {
+   "name": "Wyłącz automatyczne aktualizacje Windows",
+   "description": "Zachowuje aktualizacje ręczne i usługi aktualizacji. Instaluj aktualizacje zabezpieczeń ręcznie; nie łącz z całkowitym wyłączeniem Windows Update."
   }
  }
 }

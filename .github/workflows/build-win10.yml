@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - win10-compat-2.2.6
+      - win10-compat-2.2.6-manual-updates
 
 permissions:
   contents: read
@@ -46,6 +47,11 @@ jobs:
         run: |
           cargo "+$env:WINDOWCRAFT_RUST" test --release --locked --target x86_64-pc-windows-msvc -p windowcraft-app --lib settings::tests::ui_scale_defaults_clamps_steps_and_round_trips -- --exact
           if ($LASTEXITCODE -ne 0) { throw 'Interface scale test failed.' }
+
+      - name: Test ISO catalog, manual update policy and setup scripts
+        run: |
+          cargo "+$env:WINDOWCRAFT_RUST" test --release --locked --target x86_64-pc-windows-msvc -p windowcraft-iso --lib
+          if ($LASTEXITCODE -ne 0) { throw 'ISO tests failed.' }
 
       - name: Prepare download
         run: |

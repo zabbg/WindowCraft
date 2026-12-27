@@ -98,13 +98,13 @@ Note: A Core image cannot receive Windows updates or be repaired, and it has no 
 
 ### Custom
 
-Choose from 56 groups. Lite and Core both leave 12 groups unselected. Four cover Windows Terminal, Paint, Camera and WebView2. The eight marked Custom only cover six System files groups and two separate Setup options for hardware checks and automatic device encryption. The Start from buttons reset the list to Nothing, Lite or Core.
+Choose from 57 groups. The new manual-updates policy is not included in either preset. Four cover Windows Terminal, Paint, Camera and WebView2. The nine marked Custom only cover six System files groups and three Setup options (hardware checks, device encryption and manual updates). The Start from buttons reset the list to Nothing, Lite or Core.
 
 Undo: Select another build mode or another Start from preset before building.
 
 ## 4. What the image loses
 
-The page shows the number selected across 56 groups in 6 categories.
+The page shows the number selected across 57 groups in 6 categories.
 
 Review the list in the confirmation dialog before building or resuming. Groups that prevent updates or repair carry the `no updates` tag. The dialog also lists any request to skip hardware checks or turn off automatic device encryption.
 
@@ -173,7 +173,7 @@ Lite and Core include 3 of the 4 groups and leave out Edge WebView2.
 | Empty Start menu | Lite, Core | Starts the Start menu with no pinned apps. |
 | Block app reinstalls | Lite, Core | Requests that Windows Update leave New Outlook uninstalled. |
 
-### Setup (4 groups)
+### Setup (5 groups)
 
 | Group | Modes | What it does |
 | --- | --- | --- |
@@ -181,6 +181,9 @@ Lite and Core include 3 of the 4 groups and leave out Edge WebView2.
 | No reserved storage | Lite, Core | Turns off reserved storage so Windows does not set aside about 7 GB for updates. |
 | No automatic encryption | Custom | Prevents automatic device encryption. The new installation can leave data unencrypted. |
 | Local account | Lite, Core | Lets you create a local account in OOBE without internet access. |
+| Disable automatic Windows updates | Custom | Sets the automatic-update policy without stopping update services. Install security updates manually. Cannot be combined with Turn off Windows Update. |
+
+On an unmodified source, this option also stages local machine Group Policy files so the policy can be managed in `gpedit.msc`. Existing non-empty local policies are preserved; the build report warns when only the registry setting was applied.
 
 ### Servicing (Core) (6 groups)
 
@@ -270,7 +273,7 @@ Undo: Turn off the switch before building.
 
 ### Pause updates during OOBE
 
-Sets `HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU\NoAutoUpdate = 1` in the `specialize` pass of `autounattend.xml` so Setup does not download updates during OOBE. `SetupComplete.cmd` deletes that value at first boot unless the Turn off Windows Update group is selected. On by default.
+Sets `HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU\NoAutoUpdate = 1` in the `specialize` pass of `autounattend.xml` so Setup does not download updates during OOBE. `SetupComplete.cmd` deletes that value at first boot unless either Turn off Windows Update or Disable automatic Windows updates is selected. On by default.
 
 Undo: Turn off the switch before building.
 

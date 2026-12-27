@@ -275,6 +275,7 @@ pub fn english_title(id: &str) -> &'static str {
         "reserved-storage-off" => "Disable reserved storage",
         "no-device-encryption" => "Disable device encryption",
         "local-account" => "Allow local account",
+        "manual-windows-updates" => "Disable automatic Windows updates",
         "component-reset" => "Reset component base",
         "winre" => "Remove WinRE",
         "windows-update" => "Disable Windows Update",
@@ -512,7 +513,7 @@ mod tests {
     #[test]
     fn catalog_validates() {
         validate_catalog().expect("embedded catalog must pass validation");
-        assert_eq!(all().len(), 56);
+        assert_eq!(all().len(), 57);
         assert!(all().iter().flat_map(|g| &g.appx).all(|p| !p.eq_ignore_ascii_case("Microsoft.Windows.DevHome")));
     }
 
@@ -543,7 +544,7 @@ mod tests {
         assert!(custom.is_empty());
 
         let custom_only_groups: Vec<&RemovalGroup> = all().iter().filter(|entry| entry.custom_only).collect();
-        assert_eq!(custom_only_groups.len(), 8);
+        assert_eq!(custom_only_groups.len(), 9);
         for entry in custom_only_groups {
             assert!(entry.modes.is_empty(), "{} has non-empty modes", entry.id);
             assert!(!lite.contains(entry.id.as_str()), "{} is in Lite", entry.id);

@@ -223,6 +223,10 @@
   "remove-extra-media": {
    "name": "Hintergründe, Sounds und Hilfe",
    "description": "Löscht Hintergrundbilder, Sperrbildschirmbilder, Systemsounds und Hilfedateien."
+  },
+  "manual-windows-updates": {
+   "name": "Automatische Windows-Updates deaktivieren",
+   "description": "Manuelle Updates und Update-Dienste bleiben verfügbar. Sicherheitsupdates manuell installieren; nicht mit dem vollständigen Abschalten von Windows Update kombinieren."
   }
  }
 }

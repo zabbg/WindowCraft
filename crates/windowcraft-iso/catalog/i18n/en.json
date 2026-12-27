@@ -223,6 +223,10 @@
   "remove-extra-media": {
    "name": "Wallpapers, sounds and Help",
    "description": "Deletes wallpapers, lock screen pictures, system sounds and Help files."
+  },
+  "manual-windows-updates": {
+   "name": "Disable automatic Windows updates",
+   "description": "Keeps manual updates and update services available. Install security updates manually; do not combine with Turn off Windows Update."
   }
  }
 }

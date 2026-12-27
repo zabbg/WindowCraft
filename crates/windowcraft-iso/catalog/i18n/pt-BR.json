@@ -223,6 +223,10 @@
   "remove-extra-media": {
    "name": "Papéis de parede, sons e Ajuda",
    "description": "Apaga papéis de parede, imagens da tela de bloqueio, sons do sistema e arquivos de Ajuda."
+  },
+  "manual-windows-updates": {
+   "name": "Desativar atualizações automáticas do Windows",
+   "description": "Mantém as atualizações manuais e os serviços disponíveis. Instale as atualizações de segurança manualmente; não combine com a desativação completa do Windows Update."
   }
  }
 }

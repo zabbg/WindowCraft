@@ -621,8 +621,67 @@ pub fn apply_groups(
     }
     // Hives must be completely unloaded before component cleanup and commit.
     hives.unload()?;
+    if selected_ids.contains(&"manual-windows-updates") && !stage_manual_updates_policy(mount)? {
+        push_unique(&mut warnings, "Existing local Group Policy files were preserved. The automatic-update registry setting was written, but existing policies may override it; verify Configure Automatic Updates after setup.".to_owned());
+    }
 
     Ok(ApplyOutput { groups: counts, removed_logical_bytes, deferred_items, warnings })
+}
+
+// Local machine policy for a pristine image. Never replace existing group policy
+// data from a customized source; the offline registry setting still applies.
+const MANUAL_UPDATES_GPT: &[u8] = b"[General]\r\ngPCMachineExtensionNames=[{35378EAC-683F-11D2-A89A-00C04FBBCFA2}{D02B1F72-3407-48AE-BA88-E8213C6761F1}]\r\nVersion=1\r\n";
+
+fn manual_updates_pol() -> Vec<u8> {
+    // MS-GPREG: PReg signature/version, UTF-16LE delimiters, DWORD type/size/data.
+    let mut pol = b"PReg\x01\x00\x00\x00".to_vec();
+    fn utf16(bytes: &mut Vec<u8>, value: &str) {
+        for unit in value.encode_utf16() {
+            bytes.extend_from_slice(&unit.to_le_bytes());
+        }
+    }
+    utf16(&mut pol, "[Software\\Policies\\Microsoft\\Windows\\WindowsUpdate\\AU\0;NoAutoUpdate\0;");
+    pol.extend_from_slice(&4u32.to_le_bytes()); // REG_DWORD
+    utf16(&mut pol, ";");
+    pol.extend_from_slice(&4u32.to_le_bytes());
+    utf16(&mut pol, ";");
+    pol.extend_from_slice(&1u32.to_le_bytes());
+    utf16(&mut pol, "]");
+    pol
+}
+
+fn read_optional_policy(path: &Path) -> Result<Option<Vec<u8>>> {
+    match fs::read(path) {
+        Ok(data) => Ok(Some(data)),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(error) => Err(IsoError::io(path.display().to_string(), error)),
+    }
+}
+
+fn stage_manual_updates_policy(mount: &Path) -> Result<bool> {
+    let dir = mount.join("Windows").join("System32").join("GroupPolicy");
+    let machine = dir.join("Machine");
+    let pol_path = machine.join("Registry.pol");
+    let ini_path = dir.join("gpt.ini");
+    let pol = manual_updates_pol();
+    let existing_pol = read_optional_policy(&pol_path)?;
+    let existing_ini = read_optional_policy(&ini_path)?;
+    // An empty standard policy file or a previous identical staging is safe.
+    let safe_pol = existing_pol.as_deref().is_none_or(|data|
+        data.is_empty() || data == b"PReg\x01\x00\x00\x00" || data == pol.as_slice());
+    let safe_ini = existing_ini.as_deref().is_none_or(|data|
+        data.is_empty() || data == MANUAL_UPDATES_GPT ||
+        std::str::from_utf8(data).is_ok_and(|text|
+            text.lines().map(str::trim).filter(|line| !line.is_empty())
+                .eq(["[General]", "Version=0"])));
+    if !safe_pol || !safe_ini {
+        return Ok(false);
+    }
+    fs::create_dir_all(&machine).map_err(|error| IsoError::io(machine.display().to_string(), error))?;
+    fs::write(&pol_path, pol).map_err(|error| IsoError::io(pol_path.display().to_string(), error))?;
+    fs::write(&ini_path, MANUAL_UPDATES_GPT)
+        .map_err(|error| IsoError::io(ini_path.display().to_string(), error))?;
+    Ok(true)
 }
 
 /// Removes a directory on drop unless disarmed.
@@ -847,6 +906,26 @@ mod tests {
     use super::*;
     use crate::groups::Mode;
     use serde_json::json;
+
+    #[test]
+    fn manual_update_local_policy_is_staged_and_preserves_existing_gpo() {
+        let temp = tempfile::tempdir().unwrap();
+        let base = temp.path();
+        assert!(stage_manual_updates_policy(base).unwrap());
+        let dir = base.join("Windows").join("System32").join("GroupPolicy");
+        let p = dir.join("Machine").join("Registry.pol");
+        let data = fs::read(&p).unwrap();
+        assert_eq!(&data[..8], b"PReg\x01\x00\x00\x00");
+        let key: Vec<u8> = "[Software\\Policies\\Microsoft\\Windows\\WindowsUpdate\\AU\0;NoAutoUpdate\0;"
+            .encode_utf16().flat_map(u16::to_le_bytes).collect();
+        assert_eq!(&data[8..8 + key.len()], key.as_slice());
+        assert_eq!(&data[8 + key.len()..], &[4,0,0,0,59,0,4,0,0,0,59,0,1,0,0,0,93,0]);
+        assert_eq!(fs::read(dir.join("gpt.ini")).unwrap(), MANUAL_UPDATES_GPT);
+        assert!(stage_manual_updates_policy(base).unwrap());
+        fs::write(&p, b"existing policy").unwrap();
+        assert!(!stage_manual_updates_policy(base).unwrap());
+        assert_eq!(fs::read(&p).unwrap(), b"existing policy");
+    }
 
     #[test]
     fn prefix_matching_is_case_insensitive_for_appx_packages_and_capabilities() {

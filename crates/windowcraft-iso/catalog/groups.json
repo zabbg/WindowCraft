@@ -886,6 +886,25 @@
     ]
   },
   {
+    "id": "manual-windows-updates",
+    "category": "setup",
+    "modes": [],
+    "custom_only": true,
+    "conflicts": [
+      "windows-update"
+    ],
+    "registry": [
+      {
+        "op": "set",
+        "hive": "software",
+        "path": "Policies\\Microsoft\\Windows\\WindowsUpdate\\AU",
+        "name": "NoAutoUpdate",
+        "kind": "dword",
+        "value": 1
+      }
+    ]
+  },
+  {
     "id": "component-reset",
     "category": "servicing",
     "modes": ["core"],

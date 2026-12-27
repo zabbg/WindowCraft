@@ -223,6 +223,10 @@
   "remove-extra-media": {
    "name": "Fondos, sonidos y Ayuda",
    "description": "Borra fondos de pantalla, imágenes de la pantalla de bloqueo, sonidos del sistema y archivos de Ayuda."
+  },
+  "manual-windows-updates": {
+   "name": "Desactivar las actualizaciones automáticas de Windows",
+   "description": "Conserva las actualizaciones manuales y sus servicios. Instala las actualizaciones de seguridad manualmente; no combines esta opción con la desactivación total de Windows Update."
   }
  }
 }

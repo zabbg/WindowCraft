@@ -223,6 +223,10 @@
   "remove-extra-media": {
    "name": "Sfondi, suoni e Guida",
    "description": "Cancella sfondi, immagini della schermata di blocco, suoni di sistema e file della Guida."
+  },
+  "manual-windows-updates": {
+   "name": "Disattiva gli aggiornamenti automatici di Windows",
+   "description": "Mantiene disponibili gli aggiornamenti manuali e i servizi. Installa manualmente gli aggiornamenti di sicurezza; non combinare con la disattivazione completa di Windows Update."
   }
  }
 }

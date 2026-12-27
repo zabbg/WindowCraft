@@ -987,7 +987,7 @@ fn run_from(
         let scripts = media.join(r"sources\$OEM$\$$\Setup\Scripts");
         fs::create_dir_all(&scripts).map_err(|e| IsoError::io(scripts.display().to_string(), e))?;
         let deferred_fragment = answer::deferred_removal_fragment(&state.deferred_items);
-        let updates_stay_off = recipe::selected_groups(&state.recipe).contains(&"windows-update");
+        let updates_stay_off = recipe::keeps_automatic_updates_disabled(&state.recipe);
         let setup_cmd = answer::setup_complete_for_build(&answer_opts, &deferred_fragment, updates_stay_off);
         fs::write(scripts.join("SetupComplete.cmd"), setup_cmd)
             .map_err(|e| IsoError::io("SetupComplete.cmd", e))?;

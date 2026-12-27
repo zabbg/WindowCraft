@@ -223,6 +223,10 @@
   "remove-extra-media": {
    "name": "Fonds d'écran, sons et Aide",
    "description": "Efface les fonds d'écran, les images de l'écran de verrouillage, les sons système et les fichiers d'aide."
+  },
+  "manual-windows-updates": {
+   "name": "Désactiver les mises à jour automatiques de Windows",
+   "description": "Conserve les mises à jour manuelles et leurs services. Installez les mises à jour de sécurité manuellement ; ne combinez pas avec la désactivation complète de Windows Update."
   }
  }
 }

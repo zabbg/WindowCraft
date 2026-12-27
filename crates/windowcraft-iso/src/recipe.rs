@@ -311,6 +311,12 @@ fn validate_with_catalog(recipe: &Recipe, catalog: &[RemovalGroup]) -> Result<()
     Ok(())
 }
 
+/// Keeps the Setup pause from being removed after installation when requested.
+pub fn keeps_automatic_updates_disabled(recipe: &Recipe) -> bool {
+    let ids = selected_groups(recipe);
+    ids.contains(&"windows-update") || ids.contains(&"manual-windows-updates")
+}
+
 /// Validates a recipe against the embedded removal groups catalog.
 pub fn validate(recipe: &Recipe) -> Result<(), RecipeError> {
     validate_with_catalog(recipe, groups::all())
@@ -322,6 +328,27 @@ mod tests {
     use crate::groups::Category;
 
     const MINIMAL_CD_JSON: &str = include_str!("../catalog/recipes/minimal-cd.json");
+
+    #[test]
+    fn manual_updates_keeps_policy_without_disabling_services() {
+        let id = "manual-windows-updates";
+        let group = groups::group(id).unwrap();
+        assert!(group.services.is_empty() && group.packages.is_empty());
+        assert!(group.paths.is_empty() && group.tasks.is_empty() && group.features.is_empty());
+        assert!(!group.breaks_servicing);
+        assert_eq!(group.registry.len(), 1);
+        assert!(matches!(&group.registry[0], crate::groups::RegOp::Set {
+            hive: crate::groups::Hive::Software, path, name, kind: crate::groups::RegKind::Dword, value
+        } if path == r"Policies\Microsoft\Windows\WindowsUpdate\AU" && name == "NoAutoUpdate" && value.as_u64() == Some(1)));
+        assert!(!keeps_automatic_updates_disabled(&Recipe::default()));
+        let mut recipe = Recipe { mode: Mode::Custom, groups: vec![id.to_owned()], ..Recipe::default() };
+        validate(&recipe).unwrap();
+        assert!(keeps_automatic_updates_disabled(&recipe));
+        let script = crate::answer::setup_complete_for_build(&crate::answer::AnswerOptions::default(), "", keeps_automatic_updates_disabled(&recipe));
+        assert!(!script.contains("NoAutoUpdate"));
+        recipe.groups.push("windows-update".to_owned());
+        assert!(validate(&recipe).is_err());
+    }
 
     #[test]
     fn recipe_round_trip() {
@@ -481,7 +508,8 @@ mod tests {
         assert!(recipe.updates.is_empty());
 
         let selected = selected_groups(&recipe);
-        assert_eq!(selected.len(), groups::all().len() - 2);
+        assert_eq!(selected.len(), groups::all().len() - 3);
+        assert!(!selected.contains(&"manual-windows-updates"));
         for id in ["no-device-encryption", "bypass-requirements"] {
             assert!(!selected.contains(&id));
         }
