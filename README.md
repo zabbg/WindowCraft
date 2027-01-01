@@ -45,6 +45,53 @@ Get-Content .\SHA256SUMS.txt
 
 Compare the two SHA-256 values. The portable app may still check upstream for updates; use this fork's Releases page for compatibility builds. See the included LICENSE and notice files. Report fork-specific issues at this repository rather than assuming upstream supports the modifications.
 
+## 🇧🇬 Българско описание
+
+### WindowCraft 2.2.6 – съвместимост с Windows 10/11 и ръчни актуализации
+
+Това е **неофициален форк** на [WindowCraft](https://github.com/nordandev/WindowCraft), който добавя подобрения за работа под Windows 10 и запазва съвместимостта с Windows 11. Промените са налични в [специализирания клон](https://github.com/zabbg/WindowCraft/tree/win10-compat-2.2.6-manual-updates) и в [тестовото издание](https://github.com/zabbg/WindowCraft/releases/tag/win10-2.2.6-manual-updates-test1), **а не в основния код на клона `main`**.
+
+**Изтегляне:** Отворете [Releases](https://github.com/zabbg/WindowCraft/releases) и изтеглете ZIP архива от **Assets**, а не автоматично генерирания архив с изходния код. Приложението е **портативно за Windows x64** и не изисква инсталиране. ARM64 не се предоставя и не е тествана в този форк.
+
+#### Основни подобрения
+
+- **Windows 10:** Поправена е несъвместимостта с DISM AppX, включително грешката за липсваща функция `DismGetProvisionedAppxPackages`, чрез резервен вариант за по-старите DISM функции.
+- **Размер на текста и интерфейса:** Мащабиране от **80% до 200% през 5%**, със запазване на настройката. `Ctrl+0` връща 100%, а `Ctrl++` и `Ctrl+-` променят мащаба. При Windows 10 понякога има временно разместване на елементи; превключването между модулите обновява изгледа. При проведените тестове под Windows 11 проблемът не се проявява.
+- **Ръчни актуализации на Windows:** В **ISO Studio → Setup** е добавена незадължителна настройка **Disable automatic Windows updates**. Тя изключва автоматичните актуализации в подготвяния Windows образ, без да премахва услугите и компонентите на Windows Update. Ръчната проверка остава възможна, ако други избрани настройки не блокират обслужването на системата.
+- **Групова политика:** За чисти изходни образи се подготвят и файлове за локална групова политика с цел настройката `Configure Automatic Updates → Disabled` да се вижда в `gpedit.msc`. Съществуващите непразни файлове за локални политики се запазват; при частично прилагане се показва предупреждение.
+
+**Важно:** Не комбинирайте новата настройка с **Turn off Windows Update** или с групи, които изключват компонентите за обновяване и поправка на Windows. Тя не управлява **Windows Setup Dynamic Update**.
+
+#### Проверки и тестове
+
+- [GitHub Actions – компилация и автоматизирани тестове](https://github.com/zabbg/WindowCraft/actions/runs/52135765547) за Windows x64, DISM съвместимост, мащабиране и политики.
+- Успешно създаден модифициран ISO образ на Windows 11 от компютър с Windows 10.
+- **28.12.2026 г.:** Успешно инсталиран Windows 11 от модифицирания образ; потвърдени `Configure Automatic Updates → Disabled` и работеща ръчна проверка за актуализации.
+- Успешна работа на портативното приложение под Windows 11, без наблюдаваното под Windows 10 временно разместване при промяна на мащаба.
+
+Тези резултати се отнасят до конкретната тествана конфигурация. Други издания на Windows, използването на Windows 11 като хост за създаване на ISO и всички DPI настройки **не са изчерпателно проверени**. Изданието остава **предварителна тестова версия (pre-release)**.
+
+#### Използване
+
+1. Разархивирайте ZIP файла и стартирайте портативното приложение. При необходимост използвайте администраторски права.
+2. За новата политика изберете **ISO Studio → Lite или Custom → Disable automatic Windows updates**.
+3. Оставете **Turn off Windows Update** и други настройки, нарушаващи обслужването на системата, изключени.
+4. Създайте ISO образа. След инсталиране проверете ръчните актуализации и политиката чрез `gpedit.msc` (Windows 11 Pro или по-високо издание).
+5. Инсталирайте редовно актуализациите за сигурност **ръчно**.
+
+**Проверка на изтегления файл:** В разархивираната папка изпълнете в PowerShell:
+
+```powershell
+Get-FileHash .\WindowCraft-2.2.6-x64-Win10-test-portable.exe -Algorithm SHA256
+Get-Content .\SHA256SUMS.txt
+```
+
+Сравнете SHA-256 стойностите. Приложението може да проверява за обновления от оригиналния проект; за модифицираните версии използвайте страницата [Releases на този форк](https://github.com/zabbg/WindowCraft/releases).
+
+**Авторство:** [Оригинален проект – Nordan](https://github.com/nordandev/WindowCraft) · [Модифицирана версия – zabbg/WindowCraft](https://github.com/zabbg/WindowCraft). Този форк не е официално издание и не се поддържа от автора на оригиналния проект.
+
+---
+
 ---
 
 ## Original WindowCraft project (upstream README)
